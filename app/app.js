@@ -1,8 +1,9 @@
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
+import jwt from 'jsonwebtoken';
 import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
-import {brands, products} from './data.js';
+import {brands, products, users} from './data.js';
 
 const app = express();
 const swaggerDoc = parse(readFileSync(new URL('../swagger.yaml', import.meta.url), 'utf8'));
@@ -35,6 +36,17 @@ app.get('/api/products', (request, response) => {
         );
     });
     response.status(200).json(searchProducts);
+});
+
+app.post('/api/login', (request, response) => {
+    const {email, password} = request.body ?? {};
+    if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+        return response.status(400).json({error: 'A valid email address is required.'});
+    if (typeof password !== 'string' || password.length === 0) return response.status(400).json({error: 'Password is required.'});
+    const user = users.find(item => item.email.toLowerCase() === email.trim().toLowerCase());
+    if (!user || user.login.password !== password) return response.status(401).json({error: 'Invalid email or password.'});
+    const token = jwt.sign({sub: user.email}, process.env.JWT_SECRET, {expiresIn: '1h'});
+    response.status(200).json({token});
 });
 
 export default app;

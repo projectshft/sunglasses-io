@@ -16,8 +16,8 @@ export async function closeServer() {
     await promisify(server.close.bind(server))();
 }
 
-export async function fetchData(path) {
-    const response = await fetch(`${baseUrl}/api/${path}`);
+export async function fetchData(path, options = {}) {
+    const response = await fetch(`${baseUrl}/api/${path}`, options);
     ok(response.headers.get('content-type')?.includes('application/json'));
     const result = await response.json();
     return {response, result};
