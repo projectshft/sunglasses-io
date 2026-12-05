@@ -18,6 +18,10 @@ export async function closeServer() {
 
 export async function fetchData(path, options = {}) {
     const response = await fetch(`${baseUrl}/api/${path}`, options);
+    if (response.status === 204) {
+        const result = await response.text();
+        return {response, result};
+    }
     ok(response.headers.get('content-type')?.includes('application/json'));
     const result = await response.json();
     return {response, result};

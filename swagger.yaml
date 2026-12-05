@@ -23,6 +23,8 @@ paths:
                                 type: array
                                 items:
                                     $ref: '#/components/schemas/Brand'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /brands/{id}/products:
         get:
             tags:
@@ -53,6 +55,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /products:
         get:
             tags:
@@ -65,7 +69,7 @@ paths:
                 - name: q
                   in: query
                   required: false
-                  description: Optional case-insensitive search term matched against product names, descriptions, or brand names.
+                  description: Optional case-insensitive search term matched against product names, descriptions, or brand names; must be a single string.
                   schema:
                       type: string
             responses:
@@ -78,11 +82,13 @@ paths:
                                 items:
                                     $ref: '#/components/schemas/Product'
                 '400':
-                    description: Search query must be provided as a single string.
+                    description: The q parameter must be a single string when provided.
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /login:
         post:
             tags:
@@ -116,6 +122,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /me/cart:
         get:
             tags:
@@ -138,6 +146,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
         post:
             tags:
                 - Cart
@@ -183,8 +193,10 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
     /me/cart/{productId}:
-        post:
+        patch:
             tags:
                 - Cart
             summary: Update cart item quantity
@@ -230,6 +242,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
         delete:
             tags:
                 - Cart
@@ -260,6 +274,8 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
+                '500':
+                    $ref: '#/components/responses/InternalServerError'
 components:
     securitySchemes:
         bearerAuth:
@@ -285,6 +301,7 @@ components:
                 - name
                 - description
                 - price
+                - available
                 - imageUrls
             properties:
                 id:
@@ -297,6 +314,8 @@ components:
                     type: string
                 price:
                     type: number
+                available:
+                    type: boolean
                 imageUrls:
                     type: array
                     items:
@@ -333,6 +352,7 @@ components:
             properties:
                 productId:
                     type: string
+                    pattern: '\S'
                 quantity:
                     type: integer
                     default: 1
@@ -373,3 +393,10 @@ components:
             properties:
                 error:
                     type: string
+    responses:
+        InternalServerError:
+            description: The server encountered an unexpected condition or is incorrectly configured.
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'

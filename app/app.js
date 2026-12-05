@@ -3,6 +3,7 @@ import swaggerUi from 'swagger-ui-express';
 import jwt from 'jsonwebtoken';
 import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
+import {authenticateToken, errorHandler} from './middleware.js';
 import {brands, products, users} from './data.js';
 
 const app = express();
@@ -24,7 +25,7 @@ app.get('/api/brands/:id/products', (request, response) => {
 
 app.get('/api/products', (request, response) => {
     const query = request.query.q;
-    if (query !== undefined && typeof query !== 'string') return response.status(400).json({error: 'Search query must be a single string.'});
+    if (query !== undefined && typeof query !== 'string') return response.status(400).json({error: 'The q parameter must be a single string.'});
     const search = query?.trim().toLowerCase();
     if (!search) return response.status(200).json(products);
     const searchProducts = products.filter(product => {
@@ -48,5 +49,51 @@ app.post('/api/login', (request, response) => {
     const token = jwt.sign({sub: user.email}, process.env.JWT_SECRET, {expiresIn: '1h'});
     response.status(200).json({token});
 });
+
+app.get('/api/me/cart', authenticateToken, (request, response) => {
+    const items = request.user.cart;
+    const total = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    response.status(200).json({items, total});
+});
+
+app.post('/api/me/cart', authenticateToken, (request, response) => {
+    const {productId, quantity = 1} = request.body ?? {};
+    if (typeof productId !== 'string' || !productId.trim()) return response.status(400).json({error: 'Product ID is required.'});
+    if (!Number.isInteger(quantity) || quantity < 1) return response.status(400).json({error: 'Quantity must be a positive integer.'});
+    const product = products.find(item => item.id === productId.trim());
+    if (!product) return response.status(404).json({error: 'No product found.'});
+    if (!product.available) return response.status(409).json({error: 'Product is currently unavailable.'});
+    const items = request.user.cart;
+    const cartItem = items.find(item => item.product.id === product.id);
+    if (cartItem) cartItem.quantity += quantity;
+    else items.push({product, quantity});
+    const total = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    response.status(200).json({items, total});
+});
+
+app.patch('/api/me/cart/:productId', authenticateToken, (request, response) => {
+    const {quantity} = request.body ?? {};
+    if (!Number.isInteger(quantity) || quantity < 1) return response.status(400).json({error: 'Quantity must be a positive integer.'});
+    const items = request.user.cart;
+    const cartItem = items.find(item => item.product.id === request.params.productId);
+    if (!cartItem) return response.status(404).json({error: 'Product not found in the cart.'});
+    cartItem.quantity = quantity;
+    const total = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+    response.status(200).json({items, total});
+});
+
+app.delete('/api/me/cart/:productId', authenticateToken, (request, response) => {
+    const items = request.user.cart;
+    const itemIndex = items.findIndex(item => item.product.id === request.params.productId);
+    if (itemIndex === -1) return response.status(404).json({error: 'Product not found in the cart.'});
+    items.splice(itemIndex, 1);
+    response.status(204).end();
+});
+
+app.use('/api', (_request, response) => {
+    response.status(404).json({error: 'API endpoint not found.'});
+});
+
+app.use(errorHandler);
 
 export default app;
