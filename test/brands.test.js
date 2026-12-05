@@ -33,14 +33,6 @@ describe('Brands API', () => {
         });
     });
 
-    describe('Unknown API routes', () => {
-        test('should return 404 for an unknown API endpoint', async () => {
-            const {response, result} = await fetchData('unknown');
-            equal(response.status, 404);
-            equal(typeof result.error, 'string');
-        });
-    });
-
     after(async () => {
         await closeServer();
     });

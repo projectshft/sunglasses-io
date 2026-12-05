@@ -1,16 +1,27 @@
 import express from 'express';
-import swaggerUi from 'swagger-ui-express';
 import jwt from 'jsonwebtoken';
 import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
+import {Scalar} from '@scalar/express-api-reference';
 import {authenticateToken, errorHandler} from './middleware.js';
 import {brands, products, users} from './data.js';
 
 const app = express();
-const swaggerDoc = parse(readFileSync(new URL('../swagger.yaml', import.meta.url), 'utf8'));
+const openapi = parse(readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8'));
 
 app.use(express.json());
-app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
+
+app.use(
+    '/docs',
+    Scalar({
+        content: openapi,
+        hiddenClients: true,
+        theme: 'saturn',
+        authentication: {
+            preferredSecurityScheme: 'bearerAuth',
+        },
+    }),
+);
 
 app.get('/api/brands', (_request, response) => {
     response.status(200).json(brands);

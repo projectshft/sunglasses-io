@@ -4,12 +4,12 @@
     "scripts": {
         "dev": "node --watch app/server.js",
         "test": "node --test",
-        "lint:openapi": "redocly lint --extends minimal swagger.yaml"
+        "lint:openapi": "redocly lint --extends minimal openapi.yaml"
     },
     "dependencies": {
+        "@scalar/express-api-reference": "^0.10.47",
         "express": "^5.3.0",
         "jsonwebtoken": "^9.0.3",
-        "swagger-ui-express": "^5.0.1",
         "yaml": "^2.9.1"
     },
     "devDependencies": {
